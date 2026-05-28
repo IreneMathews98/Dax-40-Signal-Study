@@ -1,0 +1,36 @@
+{
+  "cash": 4533.75,
+  "history": [
+    {
+      "timestamp": "29.5.2026, 01:06:39",
+      "action": "buy",
+      "ticker": "IFX.DE",
+      "shares": 3,
+      "price": 77.55,
+      "fee": 5,
+      "total": 237.65,
+      "cashAfter": 4762.35
+    },
+    {
+      "timestamp": "29.5.2026, 01:06:46",
+      "action": "buy",
+      "ticker": "ZAL.DE",
+      "shares": 10,
+      "price": 22.36,
+      "fee": 5,
+      "total": 228.6,
+      "cashAfter": 4533.75
+    }
+  ],
+  "holdings": {
+    "IFX.DE": {
+      "shares": 3,
+      "avgCost": 79.22
+    },
+    "ZAL.DE": {
+      "shares": 10,
+      "avgCost": 22.86
+    }
+  },
+  "initialCash": 5000
+}

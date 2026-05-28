@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block title %}Study Index — DAX 40{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+  <div class="col">
+    <h1 class="display-6 fw-bold mb-1">Study <span class="text-accent">Index</span></h1>
+    <p class="text-muted mb-0">Deep-dive into any DAX 40 component: indicators, PnL signals, correlations, and news sentiment.</p>
+  </div>
+</div>
+
+<!-- Stock selector + chart type + date range -->
+<div class="card glass mb-4">
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label text-muted small mb-1">Select Index</label>
+        <select id="ticker-select" class="form-select bg-dark text-light border-secondary">
+          {% for ticker, name in companies.items() %}
+          <option value="{{ ticker }}" {% if ticker == selected %}selected{% endif %}>{{ ticker }} — {{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label text-muted small mb-1">Chart type</label>
+        <div class="btn-group btn-group-sm" id="chart-type-btns">
+          <button class="btn btn-outline-secondary active" data-type="line">Line</button>
+          <button class="btn btn-outline-secondary" data-type="candlestick">Candle</button>
+        </div>
+      </div>
+      <div class="col-auto">
+        <label class="form-label text-muted small mb-1">Period</label>
+        <div class="btn-group btn-group-sm" id="study-period-btns">
+          <button class="btn btn-outline-secondary" data-period="1m">1M</button>
+          <button class="btn btn-outline-secondary" data-period="3m">3M</button>
+          <button class="btn btn-outline-secondary" data-period="6m">6M</button>
+          <button class="btn btn-outline-secondary active" data-period="1y">1Y</button>
+          <button class="btn btn-outline-secondary" data-period="all">All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Main price chart + summary row -->
+<div class="row g-4 mb-4">
+  <div class="col-12">
+    <div class="card glass">
+      <div class="card-body p-0">
+        <div class="d-flex align-items-center px-3 pt-3 pb-2 flex-wrap gap-2">
+          <div>
+            <span id="stock-title" class="fs-5 fw-bold"></span>
+            <span id="stock-price" class="fs-4 fw-bold ms-3"></span>
+            <span id="stock-change" class="badge ms-2"></span>
+          </div>
+          <div class="ms-auto d-flex flex-wrap gap-2" id="indicator-toggles">
+            <span class="text-muted small align-self-center">Indicators:</span>
+            <button class="btn btn-sm ind-btn" data-ind="SMA_10">SMA 10</button>
+            <button class="btn btn-sm ind-btn" data-ind="SMA_20">SMA 20</button>
+            <button class="btn btn-sm ind-btn" data-ind="EMA_12">EMA 12</button>
+            <button class="btn btn-sm ind-btn" data-ind="EMA_26">EMA 26</button>
+            <button class="btn btn-sm ind-btn" data-ind="BB">Bollinger</button>
+            <span class="text-muted small align-self-center ms-2">|</span>
+            <button class="btn btn-sm ind-btn" data-ind="MACD" id="btn-macd-toggle">MACD</button>
+            <button class="btn btn-sm ind-btn" data-ind="RSI" id="btn-rsi-toggle">RSI</button>
+          </div>
+        </div>
+        <div id="price-chart" style="height:420px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MACD + RSI sub-charts (shown when activated) -->
+<div id="macd-section" class="row g-4 mb-4" style="display:none!important">
+  <div class="col-12">
+    <div class="card glass">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span class="fw-semibold"><i class="bi bi-activity me-2 text-accent"></i>MACD (12, 26, 9)</span>
+        <button class="btn btn-sm btn-outline-secondary" id="close-macd"><i class="bi bi-x"></i></button>
+      </div>
+      <div id="macd-chart" style="height:220px;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="rsi-section" class="row g-4 mb-4" style="display:none!important">
+  <div class="col-12">
+    <div class="card glass">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span class="fw-semibold"><i class="bi bi-speedometer2 me-2 text-accent"></i>RSI (10)</span>
+        <button class="btn btn-sm btn-outline-secondary" id="close-rsi"><i class="bi bi-x"></i></button>
+      </div>
+      <div id="rsi-chart" style="height:200px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- PnL Signal Analysis -->
+<div class="card glass mb-4">
+  <div class="card-header d-flex align-items-center justify-content-between">
+    <span class="fw-semibold"><i class="bi bi-currency-dollar me-2 text-accent"></i>Signal PnL Analysis</span>
+    <div class="d-flex gap-2 align-items-center">
+      <span class="text-muted small">Indicator:</span>
+      <select id="pnl-indicator-select" class="form-select form-select-sm bg-dark text-light border-secondary" style="width:auto">
+        <option value="SMA_10">SMA 10</option>
+        <option value="SMA_20">SMA 20</option>
+        <option value="EMA_12">EMA 12</option>
+        <option value="EMA_26">EMA 26</option>
+        <option value="MACD">MACD</option>
+        <option value="BB">Bollinger Bands</option>
+        <option value="RSI">RSI</option>
+      </select>
+      <button class="btn btn-accent btn-sm" id="btn-run-pnl">
+        <i class="bi bi-play-fill me-1"></i>Run
+      </button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div id="pnl-loading" class="text-center py-4" style="display:none">
+      <div class="spinner-border text-accent spinner-border-sm"></div>
+      <span class="ms-2 text-muted">Calculating signals…</span>
+    </div>
+    <div id="pnl-results" style="display:none">
+      <div class="row g-3 mb-3">
+        <div class="col-sm-4">
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">Net Profit (points)</div>
+            <div id="pnl-net" class="fs-3 fw-bold"></div>
+          </div>
+        </div>
+        <div class="col-sm-4">
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">Total Trades</div>
+            <div id="pnl-trades" class="fs-3 fw-bold"></div>
+          </div>
+        </div>
+        <div class="col-sm-4">
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">Win Rate</div>
+            <div id="pnl-winrate" class="fs-3 fw-bold"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-lg-7">
+          <div id="signal-chart" style="height:380px;"></div>
+        </div>
+        <div class="col-lg-5">
+          <div id="cum-pnl-chart" style="height:380px;"></div>
+        </div>
+      </div>
+    </div>
+    <div id="pnl-placeholder" class="text-center text-muted py-4">
+      <i class="bi bi-graph-up-arrow display-4 d-block mb-2"></i>
+      Choose an indicator and click <strong>Run</strong> to see buy/sell signals and PnL
+    </div>
+  </div>
+</div>
+
+<!-- Correlations -->
+<div class="card glass mb-4">
+  <div class="card-header d-flex align-items-center">
+    <i class="bi bi-diagram-3 me-2 text-accent"></i>
+    <span class="fw-semibold">Top 5 Correlated Indices</span>
+    <div class="ms-auto">
+      <div class="btn-group btn-group-sm" id="corr-period-btns">
+        <button class="btn btn-outline-secondary active" data-period="all_time">All Time</button>
+        <button class="btn btn-outline-secondary" data-period="one_year">1 Year</button>
+        <button class="btn btn-outline-secondary" data-period="one_month">1 Month</button>
+      </div>
+    </div>
+  </div>
+  <div class="card-body">
+    <div id="corr-loading" class="text-center py-3" style="display:none">
+      <div class="spinner-border text-accent spinner-border-sm"></div>
+    </div>
+    <div class="row g-4">
+      <div class="col-lg-5">
+        <div id="corr-list"></div>
+      </div>
+      <div class="col-lg-7">
+        <div id="corr-chart" style="height:280px;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- News & Sentiment -->
+<div class="card glass mb-4">
+  <div class="card-header d-flex align-items-center">
+    <i class="bi bi-newspaper me-2 text-accent"></i>
+    <span class="fw-semibold">News & Sentiment</span>
+    <span id="news-source-badge" class="badge bg-secondary ms-2 small"></span>
+    <button class="btn btn-sm btn-outline-secondary ms-auto" id="btn-refresh-news">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+    </button>
+  </div>
+  <div class="card-body">
+    <div id="news-loading" class="text-center py-4" style="display:none">
+      <div class="spinner-border text-accent spinner-border-sm"></div>
+      <span class="ms-2 text-muted">Fetching news…</span>
+    </div>
+    <div id="news-sentiment-summary" class="mb-3" style="display:none">
+      <div class="row g-2 text-center">
+        <div class="col-4">
+          <div class="sentiment-pill positive">
+            <span id="news-pos-count" class="fw-bold fs-5"></span>
+            <div class="small">Positive</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="sentiment-pill neutral">
+            <span id="news-neu-count" class="fw-bold fs-5"></span>
+            <div class="small">Neutral</div>
+          </div>
+        </div>
+        <div class="col-4">
+          <div class="sentiment-pill negative">
+            <span id="news-neg-count" class="fw-bold fs-5"></span>
+            <div class="small">Negative</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="news-list" class="d-flex flex-column gap-3"></div>
+    <div id="news-placeholder" class="text-center text-muted py-4">
+      <i class="bi bi-newspaper display-4 d-block mb-2"></i>
+      News will load automatically when you select an index
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ALL_COMPANIES = {{ companies | tojson }};
+  const INITIAL_TICKER = {{ selected | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/study.js') }}"></script>
+{% endblock %}

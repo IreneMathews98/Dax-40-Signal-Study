@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% block title %}Simulation — DAX 40{% endblock %}
+
+{% block content %}
+<div class="row align-items-center mb-4">
+  <div class="col">
+    <h1 class="display-6 fw-bold mb-1">Trading <span class="text-accent">Simulation</span></h1>
+    <p class="text-muted mb-0">Start with €5,000 and trade DAX 40 stocks at current closing prices.</p>
+  </div>
+  <div class="col-auto d-flex gap-2">
+    <button class="btn btn-sm btn-outline-secondary" id="btn-refresh-prices">
+      <i class="bi bi-arrow-clockwise me-1"></i>Refresh Prices
+    </button>
+    <button class="btn btn-sm btn-outline-danger" id="btn-reset">
+      <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+    </button>
+  </div>
+</div>
+
+<!-- Portfolio Summary -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="metric-card text-center p-3">
+      <div class="text-muted small mb-1">Cash</div>
+      <div id="summary-cash" class="fs-4 fw-bold"></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="metric-card text-center p-3">
+      <div class="text-muted small mb-1">Holdings Value</div>
+      <div id="summary-holdings" class="fs-4 fw-bold"></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="metric-card text-center p-3">
+      <div class="text-muted small mb-1">Total Portfolio</div>
+      <div id="summary-total" class="fs-4 fw-bold"></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="metric-card text-center p-3">
+      <div class="text-muted small mb-1">Total P&amp;L</div>
+      <div id="summary-pnl" class="fs-4 fw-bold">—</div>
+    </div>
+  </div>
+</div>
+
+<!-- Trade Panel -->
+<div class="card glass mb-4">
+  <div class="card-header">
+    <i class="bi bi-arrow-left-right me-2 text-accent"></i>
+    <span class="fw-semibold">Trade</span>
+  </div>
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label text-muted small mb-1">Stock</label>
+        <select id="trade-ticker" class="form-select bg-dark text-light border-secondary">
+          {% for ticker, name in companies.items() %}
+          <option value="{{ ticker }}">{{ ticker }} — {{ name }}</option>
+          {% endfor %}
+        </select>
+        <div class="mt-1 small" id="trade-price-info">&nbsp;</div>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label text-muted small mb-1">Shares</label>
+        <input type="number" id="trade-shares" class="form-control bg-dark text-light border-secondary"
+               min="0.01" step="0.01" placeholder="0" />
+        <div class="mt-1 small text-muted" id="trade-cost-info">&nbsp;</div>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-success fw-semibold px-4" id="btn-buy">
+          <i class="bi bi-cart-plus me-1"></i>Buy
+        </button>
+      </div>
+      <div class="col-auto">
+        <button class="btn btn-danger fw-semibold px-4" id="btn-sell">
+          <i class="bi bi-cart-dash me-1"></i>Sell
+        </button>
+      </div>
+    </div>
+    <div id="trade-error" class="alert alert-danger mt-3 py-2 small mb-0" style="display:none"></div>
+    <div id="trade-success" class="alert alert-success mt-3 py-2 small mb-0" style="display:none"></div>
+  </div>
+</div>
+
+<!-- Holdings -->
+<div class="card glass mb-4">
+  <div class="card-header d-flex align-items-center">
+    <i class="bi bi-briefcase me-2 text-accent"></i>
+    <span class="fw-semibold">Holdings</span>
+    <span id="holdings-count" class="badge bg-secondary ms-2"></span>
+  </div>
+  <div class="card-body p-0">
+    <div id="holdings-empty" class="text-center text-muted py-5">
+      <i class="bi bi-briefcase display-4 d-block mb-2 opacity-25"></i>
+      No holdings yet — buy your first stock above
+    </div>
+    <div id="holdings-table-wrap" style="display:none; overflow-x:auto">
+      <table class="table table-dark table-hover mb-0" style="font-size:.87rem">
+        <thead class="text-muted" style="font-size:.75rem;letter-spacing:.04em">
+          <tr>
+            <th class="ps-3">TICKER</th>
+            <th>COMPANY</th>
+            <th class="text-end">SHARES</th>
+            <th class="text-end">AVG COST</th>
+            <th class="text-end">CURRENT</th>
+            <th class="text-end">VALUE</th>
+            <th class="text-end">P&amp;L</th>
+            <th class="pe-3"></th>
+          </tr>
+        </thead>
+        <tbody id="holdings-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Trade History -->
+<div class="card glass mb-4">
+  <div class="card-header d-flex align-items-center">
+    <i class="bi bi-clock-history me-2 text-accent"></i>
+    <span class="fw-semibold">Trade History</span>
+    <span id="history-count" class="badge bg-secondary ms-2"></span>
+  </div>
+  <div class="card-body p-0">
+    <div id="history-empty" class="text-center text-muted py-4">
+      <i class="bi bi-clock-history display-4 d-block mb-2 opacity-25"></i>
+      No trades yet
+    </div>
+    <div id="history-table-wrap" style="display:none; overflow-x:auto">
+      <table class="table table-dark table-hover mb-0" style="font-size:.85rem">
+        <thead class="text-muted" style="font-size:.75rem;letter-spacing:.04em">
+          <tr>
+            <th class="ps-3">TIME</th>
+            <th>ACTION</th>
+            <th>TICKER</th>
+            <th>COMPANY</th>
+            <th class="text-end">SHARES</th>
+            <th class="text-end">PRICE</th>
+            <th class="text-end">FEE</th>
+            <th class="text-end">NET TOTAL</th>
+            <th class="text-end pe-3">CASH AFTER</th>
+          </tr>
+        </thead>
+        <tbody id="history-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>const ALL_COMPANIES = {{ companies | tojson }};</script>
+<script src="{{ url_for('static', filename='js/simulation.js') }}"></script>
+{% endblock %}

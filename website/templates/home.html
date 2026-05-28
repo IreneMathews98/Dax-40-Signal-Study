@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}DAX 40 — Home{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<div class="row align-items-center mb-4">
+  <div class="col">
+    <h1 class="display-6 fw-bold mb-1">DAX 40 <span class="text-accent">Overview</span></h1>
+    <p class="text-muted mb-0">Select one or more indices to compare them on a normalised chart, or click any card to deep-dive.</p>
+  </div>
+  <div class="col-auto">
+    <span id="last-updated" class="badge bg-secondary fs-6"></span>
+  </div>
+</div>
+
+<!-- Comparison chart controls -->
+<div class="card glass mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <div class="flex-grow-1">
+        <label class="form-label text-muted small mb-1">Compare indices (multi-select)</label>
+        <select id="compare-select" class="form-select form-select-sm bg-dark text-light border-secondary" multiple size="3">
+          {% for ticker, name in companies.items() %}
+          <option value="{{ ticker }}">{{ ticker }} — {{ name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label text-muted small mb-1">&nbsp;</label>
+        <div class="d-flex gap-2">
+          <button class="btn btn-accent btn-sm" id="btn-compare">
+            <i class="bi bi-graph-up me-1"></i>Compare
+          </button>
+          <button class="btn btn-outline-secondary btn-sm" id="btn-clear">
+            <i class="bi bi-x-circle me-1"></i>Clear
+          </button>
+        </div>
+      </div>
+      <div>
+        <label class="form-label text-muted small mb-1">Period</label>
+        <div class="btn-group btn-group-sm" id="period-btns">
+          <button class="btn btn-outline-secondary" data-period="1m">1M</button>
+          <button class="btn btn-outline-secondary active" data-period="6m">6M</button>
+          <button class="btn btn-outline-secondary" data-period="1y">1Y</button>
+          <button class="btn btn-outline-secondary" data-period="all">All</button>
+        </div>
+      </div>
+    </div>
+    <div id="compare-chart" style="height:380px;margin-top:12px;"></div>
+    <div id="compare-placeholder" class="text-center text-muted py-5">
+      <i class="bi bi-bar-chart-line display-4 d-block mb-2"></i>
+      Select at least one index above and click <strong>Compare</strong>
+    </div>
+  </div>
+</div>
+
+<!-- Search + filter bar -->
+<div class="d-flex gap-3 mb-3 align-items-center flex-wrap">
+  <h1 class="display-6 fw-bold mb-1">Select any Index to learn more<span class="text-accent">Overview</span></h1>
+  <input id="search-input" type="text" class="form-control form-control-sm bg-dark text-light border-secondary" style="max-width:260px" placeholder="Search ticker or name…" />
+  <div class="btn-group btn-group-sm ms-auto" id="sort-btns">
+    <button class="btn btn-outline-secondary active" data-sort="ticker">Ticker</button>
+    <button class="btn btn-outline-secondary" data-sort="change">Day %</button>
+    <button class="btn btn-outline-secondary" data-sort="week">Week %</button>
+    <button class="btn btn-outline-secondary" data-sort="price">Price</button>
+  </div>
+</div>
+
+<!-- Stock cards grid -->
+<div id="cards-loading" class="text-center py-5">
+  <div class="spinner-border text-accent" role="status"></div>
+  <p class="mt-2 text-muted">Loading market data…</p>
+</div>
+<div id="stock-grid" class="row g-3" style="display:none!important"></div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ALL_COMPANIES = {{ companies | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
+{% endblock %}
