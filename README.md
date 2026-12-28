@@ -51,7 +51,7 @@ Then open http://localhost:8000.
 
 - **Prices** come from `market.json` on the `live-data` branch, which the job "Update prices" renews. If they cannot be loaded, the site uses the saved study data and marks its signals as out of date.
 - **News** is the file `docs/data/news.json`. It is not renewed automatically.
-- **Signals** show what seven trading rules say. In the backtest, following them did clearly worse than holding the stocks. They are not investment advice.
+- **Signals** combine seven chart rules with news from the last 7 days. The weight of news can be set to none, equal or higher. In the backtest, following the chart rules did clearly worse than holding the stocks. The news part cannot be backtested yet, and company fundamentals are not included. The signals are not investment advice.
 - **Original / Corrected** compares the first version of the calculations with the corrected one.
 
 ## Method

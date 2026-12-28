@@ -1,10 +1,93 @@
-{"updated":"2026-12-28T17:45:00+01:00","items":[
-{"date":"2026-12-28","tickers":[],"tone":"positive","text":"The DAX stood 0.4% higher in afternoon trading, at about 26,400 points. That is roughly 600 points below its record of 27,001.67.","source":"finanzen.at","url":"https://www.finanzen.at/nachrichten/aktien/gute-stimmung-in-frankfurt-dax-am-nachmittag-starker-1036854330"},
-{"date":"2026-12-28","tickers":["BAYN.DE"],"tone":"negative","text":"Lawyers for some US plaintiffs have appealed the approval of Bayer's $7.25 billion glyphosate settlement, which delays it. Bayer says it will defend the approval.","source":"finanzen.net / dpa-AFX","url":"https://www.finanzen.net/nachricht/aktien/rechtsstreit-bayer-aktie-leichter-berufungen-gegen-genehmigung-des-glyphosat-vergleichs-eingelegt-00-16134571"},
-{"date":"2026-12-28","tickers":["VOW3.DE","BMW.DE","MBG.DE"],"tone":"negative","text":"Profits of China's carmakers fell 28.5% while their exports boomed. That raises competitive pressure on Volkswagen, BMW and Mercedes.","source":"Yahoo Nachrichten","url":"https://de.nachrichten.yahoo.com/gewinneinbruch-um-28-5-prozent-061100190.html"},
-{"date":"2026-12-28","tickers":["VNA.DE"],"tone":"neutral","text":"Vonovia's chief executive Luka Mucic has ruled out talks with the Left party on Berlin housing policy for now.","source":"finanzen.at","url":"https://www.finanzen.at/nachrichten/aktien/vonovia-aktie-gesucht-konzernchef-sagt-gesprach-mit-linkspartei-ab-1036853568"},
-{"date":"2026-12-22","tickers":["RHM.DE"],"tone":"positive","text":"Switzerland ordered eight Skyranger 35 air defence units from Rheinmetall. The order is worth a mid three-digit million euro amount, with deliveries from late 2028.","source":"Rheinmetall press release","url":"https://www.rheinmetall.com/en/media/news-watch/news/2026/12/2026-12-22-rheinmetall-receives-contract-to-supply-skyranger-35s-to-the-swiss-army?sType=Spane4all"},
-{"date":"2026-12-22","tickers":["SAP.DE"],"tone":"neutral","text":"SAP is in exclusive talks to buy the French planning software firm Pigment. Media put the price at around 3 billion, which would be SAP's largest purchase since 2019.","source":"WirtschaftsWoche","url":"https://www.wiwo.de/unternehmen/it/sap-will-pigment-kaufen-was-steckt-hinter-dem-milliarden-deal/100279743.html"},
-{"date":"2026-12-22","tickers":["CBK.DE"],"tone":"neutral","text":"Commerzbank's chief executive Bettina Orlopp and three other board members offered to leave. In return, UniCredit dropped its planned vote of no confidence at the meeting on 4 February.","source":"Handelsblatt","url":"https://www.handelsblatt.com/finanzen/banken-versicherungen/banken/commerzbank-vorstandschefin-orlopp-und-drei-vorstaende-kuendigen-rueckzug-an/100279578.html"},
-{"date":"2026-12-23","tickers":["AIR.DE"],"tone":"negative","text":"Airbus had delivered 709 aircraft by the end of November and needed a record 161 in December to reach its goal of about 870. Preliminary counts showed 71 so far.","source":"Stock World","url":"https://www.stock-world.de/airbus-aktie-dezember-endspurt-2/"}
-]}
+{
+ "updated": "2026-12-28T17:45:00+01:00",
+ "items": [
+  {
+   "date": "2026-12-28",
+   "tickers": [],
+   "tone": "positive",
+   "text": "The DAX stood 0.4% higher in afternoon trading, at about 26,400 points. That is roughly 600 points below its record of 27,001.67.",
+   "source": "finanzen.at",
+   "url": "https://www.finanzen.at/nachrichten/aktien/gute-stimmung-in-frankfurt-dax-am-nachmittag-starker-1036854330",
+   "impact": 1
+  },
+  {
+   "date": "2026-12-28",
+   "tickers": [
+    "BAYN.DE"
+   ],
+   "tone": "negative",
+   "text": "Lawyers for some US plaintiffs have appealed the approval of Bayer's $7.25 billion glyphosate settlement, which delays it. Bayer says it will defend the approval.",
+   "source": "finanzen.net / dpa-AFX",
+   "url": "https://www.finanzen.net/nachricht/aktien/rechtsstreit-bayer-aktie-leichter-berufungen-gegen-genehmigung-des-glyphosat-vergleichs-eingelegt-00-16134571",
+   "impact": 2
+  },
+  {
+   "date": "2026-12-28",
+   "tickers": [
+    "VOW3.DE",
+    "BMW.DE",
+    "MBG.DE"
+   ],
+   "tone": "negative",
+   "text": "Profits of China's carmakers fell 28.5% while their exports boomed. That raises competitive pressure on Volkswagen, BMW and Mercedes.",
+   "source": "Yahoo Nachrichten",
+   "url": "https://de.nachrichten.yahoo.com/gewinneinbruch-um-28-5-prozent-061100190.html",
+   "impact": 1
+  },
+  {
+   "date": "2026-12-28",
+   "tickers": [
+    "VNA.DE"
+   ],
+   "tone": "neutral",
+   "text": "Vonovia's chief executive Luka Mucic has ruled out talks with the Left party on Berlin housing policy for now.",
+   "source": "finanzen.at",
+   "url": "https://www.finanzen.at/nachrichten/aktien/vonovia-aktie-gesucht-konzernchef-sagt-gesprach-mit-linkspartei-ab-1036853568",
+   "impact": 1
+  },
+  {
+   "date": "2026-12-22",
+   "tickers": [
+    "RHM.DE"
+   ],
+   "tone": "positive",
+   "text": "Switzerland ordered eight Skyranger 35 air defence units from Rheinmetall. The order is worth a mid three-digit million euro amount, with deliveries from late 2028.",
+   "source": "Rheinmetall press release",
+   "url": "https://www.rheinmetall.com/en/media/news-watch/news/2026/12/2026-12-22-rheinmetall-receives-contract-to-supply-skyranger-35s-to-the-swiss-army?sType=Spane4all",
+   "impact": 1
+  },
+  {
+   "date": "2026-12-22",
+   "tickers": [
+    "SAP.DE"
+   ],
+   "tone": "neutral",
+   "text": "SAP is in exclusive talks to buy the French planning software firm Pigment. Media put the price at around 3 billion, which would be SAP's largest purchase since 2019.",
+   "source": "WirtschaftsWoche",
+   "url": "https://www.wiwo.de/unternehmen/it/sap-will-pigment-kaufen-was-steckt-hinter-dem-milliarden-deal/100279743.html",
+   "impact": 1
+  },
+  {
+   "date": "2026-12-22",
+   "tickers": [
+    "CBK.DE"
+   ],
+   "tone": "neutral",
+   "text": "Commerzbank's chief executive Bettina Orlopp and three other board members offered to leave. In return, UniCredit dropped its planned vote of no confidence at the meeting on 4 February.",
+   "source": "Handelsblatt",
+   "url": "https://www.handelsblatt.com/finanzen/banken-versicherungen/banken/commerzbank-vorstandschefin-orlopp-und-drei-vorstaende-kuendigen-rueckzug-an/100279578.html",
+   "impact": 1
+  },
+  {
+   "date": "2026-12-23",
+   "tickers": [
+    "AIR.DE"
+   ],
+   "tone": "negative",
+   "text": "Airbus had delivered 709 aircraft by the end of November and needed a record 161 in December to reach its goal of about 870. Preliminary counts showed 71 so far.",
+   "source": "Stock World",
+   "url": "https://www.stock-world.de/airbus-aktie-dezember-endspurt-2/",
+   "impact": 1
+  }
+ ]
+}

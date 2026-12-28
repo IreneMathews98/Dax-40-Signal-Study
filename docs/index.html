@@ -137,7 +137,7 @@
     </template>
     <template v-if="v.isSignals">
       <div>
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px"> <div> <h1 class="display-6 fw-bold mb-1">Signals and <span class="text-accent">News</span></h1><p class="text-muted mb-0">What the seven trading rules say about each stock, why, and the news to weigh against it.</p></div></div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px"> <div> <h1 class="display-6 fw-bold mb-1">Signals and <span class="text-accent">News</span></h1><p class="text-muted mb-0">What charts and recent news say about each stock, and why.</p></div></div>
         <template v-if="v.stale">
           <div class="note-stale mb-4" role="note"><strong>These signals are out of date.</strong> The prices end on {{ v.pricesTo }}. Do not read them as signals for today. The board becomes current with the first successful price update.</div>
         </template>
@@ -165,7 +165,7 @@
         </div>
         <div class="card glass mb-4">
           <div class="card-body" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center">
-            <div> <h2 class="fs-5 fw-bold mb-2">Has following these signals paid off?</h2><p class="text-muted mb-0" style="line-height: 1.55">Test since {{ v.recFrom }}: buy when at least 5 of 7 rules agree, sell when 2 or fewer do. Trades at the next open, 0.1% cost each. Average of all stocks.</p></div>
+            <div> <h2 class="fs-5 fw-bold mb-2">Have the chart signals paid off?</h2><p class="text-muted mb-0" style="line-height: 1.55">Test since {{ v.recFrom }}: buy when at least 5 of 7 rules agree, sell when 2 or fewer do. Trades at the next open, 0.1% cost each. Average of all stocks.</p></div>
             <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
               <div>
                 <div class="text-muted small">Following signals</div>
@@ -185,7 +185,8 @@
         <div class="card glass mb-4">
           <div class="card-header d-flex align-items-center">
             <i class="bi bi-broadcast me-2 text-accent" aria-hidden="true"></i><h2 class="fs-6 fw-semibold mb-0">Signals by stock</h2>
-            <div style="margin-left: auto">
+            <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+              <span class="text-muted small">Show</span>
               <div class="btn-group btn-group-sm" role="group" aria-label="Filter signals">
                 <template v-for="b in v.filters">
                   <button type="button" :class="`btn btn-outline-secondary ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
@@ -193,10 +194,21 @@
               </div>
             </div>
           </div>
+          <div class="px-3 py-3" style="display: flex; align-items: center; gap: 20px; border-bottom: 1px solid rgba(255,255,255,.08)">
+            <div style="flex: none; display: flex; align-items: center; gap: 10px">
+              <span class="small fw-semibold">Weight of news</span>
+              <div class="btn-group btn-group-sm" role="group" aria-label="Weight of news">
+                <template v-for="b in v.weights">
+                  <button type="button" :class="`btn btn-outline-secondary ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
+                </template>
+              </div>
+            </div>
+            <p class="text-muted small mb-0" style="line-height: 1.5">Equal counts charts and news 50:50, News first 30:70. Only news from the last 7 days counts, and big items count double. Stocks without such news use the charts alone. The news part has no track record yet.</p>
+          </div>
           <template v-if="v.hasBoard">
             <table class="table table-dark mb-0 sim-t board">
               <thead>
-                <tr> <th scope="col" style="width: 17%">STOCK</th><th scope="col" style="width: 14%">SIGNAL</th><th scope="col" style="width: 8%">RULES FOR BUYING</th><th scope="col" style="width: 34%">WHY</th><th scope="col" style="width: 14%">PAST RESULT</th><th scope="col" style="width: 13%">NEWS</th></tr>
+                <tr> <th scope="col" style="width: 17%">STOCK</th><th scope="col" style="width: 14%">SIGNAL</th><th scope="col" style="width: 12%">SCORE</th><th scope="col" style="width: 31%">WHY</th><th scope="col" style="width: 14%">CHARTS, PAST RESULT</th><th scope="col" style="width: 12%">NEWS</th></tr>
               </thead>
               <tbody>
                 <template v-for="r in v.board">
@@ -205,7 +217,11 @@
                     <div class="small mt-1">{{ r.price }} <span :class="r.chCls">{{ r.ch }}</span></div>
                     </td><td><span :class="r.sigCls">{{ r.signal }}</span>
                     <div class="text-muted small mt-1">{{ r.since }}</div>
-                    </td><td class="fw-semibold">{{ r.votes }}</td><td>
+                    </td><td>
+                    <div class="fw-semibold">{{ r.total }}</div>
+                    <div class="text-muted small">{{ r.parts }}</div>
+                    <div class="text-muted small">{{ r.votes }}</div>
+                    </td><td>
                     <div style="display: flex; flex-direction: column; gap: 3px; font-size: 13px">
                       <template v-for="w in r.why">
                         <div style="display: flex; gap: 7px"><span :class="w.cls" style="font-size: 10px; line-height: 19px" aria-hidden="true">{{ w.mark }}</span><span>{{ w.text }}</span></div>
@@ -230,7 +246,7 @@
           </template>
         </div>
         <div class="card glass mb-4">
-          <div class="card-header d-flex align-items-center"><i class="bi bi-newspaper me-2 text-accent" aria-hidden="true"></i><h2 class="fs-6 fw-semibold mb-0">Latest news</h2><span class="text-muted small ms-2">Checked {{ v.newsTime }}. The tone is an AI reading of the article and does not count towards the signal.</span></div>
+          <div class="card-header d-flex align-items-center"><i class="bi bi-newspaper me-2 text-accent" aria-hidden="true"></i><h2 class="fs-6 fw-semibold mb-0">Latest news</h2><span class="text-muted small ms-2">Checked {{ v.newsTime }}. The tone and weight of each item are an AI reading of the article.</span></div>
           <div class="card-body">
             <div style="display: flex; flex-direction: column; gap: 12px">
               <template v-for="a in v.latest">
@@ -240,7 +256,7 @@
                     <span :class="`badge ${a.badge}`">{{ a.label }}</span>
                   </div>
                   <p class="mb-2" style="font-size: 15px; line-height: 1.5; max-width: 95ch">{{ a.text }}</p>
-                  <div class="small text-muted">{{ a.date }} · <a :href="a.url" target="_blank" rel="noopener">{{ a.source }}</a></div>
+                  <div class="small text-muted">{{ a.date }} · <a :href="a.url" target="_blank" rel="noopener">{{ a.source }}</a> <span>{{ a.big }}</span></div>
                 </div>
               </template>
             </div>
@@ -249,7 +265,7 @@
             </template>
           </div>
         </div>
-        <p class="text-muted small" style="max-width: 100ch">The rules look only at past prices. They know nothing about your finances, your goals or a company's value, and this page is not investment advice.</p>
+        <p class="text-muted small" style="max-width: 100ch">The signals use past prices and recent news. They do not include company fundamentals such as profit, debt or valuation, and they know nothing about your finances or goals. This page is not investment advice.</p>
       </div>
     </template>
     <template v-if="v.isStudy">
@@ -444,7 +460,7 @@
                       <span :class="`badge ${a.badge}`">{{ a.label }}</span>
                     </div>
                     <p class="mb-2" style="font-size: 15px; line-height: 1.5; max-width: 95ch">{{ a.text }}</p>
-                    <div class="small text-muted">{{ a.date }} · <a :href="a.url" target="_blank" rel="noopener">{{ a.source }}</a></div>
+                    <div class="small text-muted">{{ a.date }} · <a :href="a.url" target="_blank" rel="noopener">{{ a.source }}</a> <span>{{ a.big }}</span></div>
                   </div>
                 </template>
               </div>

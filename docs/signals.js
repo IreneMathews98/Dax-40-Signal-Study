@@ -102,6 +102,20 @@ function board(s) {
   }
   return { kind: k, votes: votes[last], since, sinceDate: s.dates[n - since], pos, rule: wealth - 1, hold: (s.c[n - 1] / s.o[WARMUP + 1]) * (1 - COST) - 1, bars: n - 1 - WARMUP, curve };
 }
+// ---- News weight: how much recent news counts next to the seven chart rules ----
+const NEWS_DAYS = 7; // older news no longer counts
+const WEIGHTS = { charts: 0, equal: 0.5, news: 0.7 };
+// -1 to +1. An item counts 1 point, or 2 if it can change profit, debt or business for years. 3 points are the maximum.
+function newsScore(items, now) {
+  const used = items.filter((a) => a.tone !== 'neutral' && (now - new Date(a.date)) / 864e5 <= NEWS_DAYS + 1);
+  if (!used.length) return null; // neutral news or none: only the charts count
+  const points = used.reduce((sum, a) => sum + (a.tone === 'positive' ? 1 : -1) * (a.impact === 2 ? 2 : 1), 0);
+  return Math.max(-1, Math.min(1, points / 3));
+}
+function combine(votes, news, weight) {
+  const charts = (votes / RULES.length) * 2 - 1, total = news == null ? charts : (1 - weight) * charts + weight * news;
+  return { charts, total, kind: total >= 0.4 ? 'buy' : total <= -0.4 ? 'sell' : 'none' }; // same limits as 5 and 2 of 7 rules
+}
 function reasons(s, b) {
   const i = s.c.length - 1, d = s.ind, c = s.c[i], up = RULES.slice(0, 4).filter((k) => b.pos[k][i]).length, gap = (c / d.SMA_20[i] - 1) * 100;
   const start = (k) => { let j = i; while (j > WARMUP && b.pos[k][j - 1] === b.pos[k][i]) j--; return s.dates[j]; };

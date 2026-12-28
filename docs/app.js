@@ -17,7 +17,7 @@ class Page {
 class Study extends Page {
   constructor() {
     super();
-    this.state = { data: null, error: false, page: 'home', mode: 'corrected', period: '6m', compared: [], sort: 'ticker', q: '', filter: 'all', newsFor: 'all', ticker: 'SIE.DE', type: 'line', speriod: '1y', on: {}, pnlInd: 'SMA_10', ran: null, range: null, corrPeriod: 'all_time', tradeT: 'ADS.DE', shares: '', msg: null, port: START, asking: false };
+    this.state = { data: null, error: false, page: 'home', mode: 'corrected', period: '6m', compared: [], sort: 'ticker', q: '', filter: 'all', weight: 'equal', ticker: 'SIE.DE', type: 'line', speriod: '1y', on: {}, pnlInd: 'SMA_10', ran: null, range: null, corrPeriod: 'all_time', tradeT: 'ADS.DE', shares: '', msg: null, port: START, asking: false };
     this.el = {}; this.drawn = {}; this.memo = {}; this.refs_ = {};
     for (const k of ['compare', 'price', 'macd', 'rsi', 'signal', 'cum', 'corr']) this.refs_[k] = (el) => { if (el) { this.el[k] = el; } else { if (this.el[k] && window.Plotly) window.Plotly.purge(this.el[k]); delete this.el[k]; delete this.drawn[k]; } };
     this.refCmp = (el) => { if (el === this.cmp) return; this.cmp = el; if (el) for (const o of el.options) o.selected = this.state.compared.includes(o.value); };
@@ -104,7 +104,7 @@ class Study extends Page {
     this.plot('corr', [s.mode, s.ticker, s.corrPeriod].join(), [s.ticker, ...this.corr().map((c) => c.ticker)].filter((t) => set.cp[t]).map((t, i) => { const p = set.cp[t]; return line(set.cd, p.map((v) => (v / p[0] - 1) * 100), t, COLORS[i], i ? 1.5 : 2); }), { margin: { t: 10, b: 35, l: 65, r: 10 }, showlegend: true, yaxis: { ...axis, ticksuffix: '%' } });
   }
 
-  newsRows(items) { return items.map((a) => ({ text: a.text, date: a.date, source: a.source, url: a.url, who: a.tickers.length ? a.tickers.map((t) => NAMES[t]).join(', ') : 'Market', label: a.tone[0].toUpperCase() + a.tone.slice(1), badge: 'badge-' + a.tone })); }
+  newsRows(items) { return items.map((a) => ({ text: a.text, date: a.date, source: a.source, url: a.url, who: a.tickers.length ? a.tickers.map((t) => NAMES[t]).join(', ') : 'Market', label: a.tone[0].toUpperCase() + a.tone.slice(1), badge: 'badge-' + a.tone, big: a.impact === 2 && a.tone !== 'neutral' ? 'counts double' : '' })); }
 
   // ---- Simulation ----
   quote(t) { const p = (this.state.data.live && this.state.data.corrected.cp[t]) || this.state.data.original.cp[t], a = r2(p[p.length - 1]); return { price: a, change: r2((p[p.length - 1] / p[p.length - 2] - 1) * 100) }; }
@@ -137,6 +137,7 @@ class Study extends Page {
       chartTypes: group([['line', 'Line'], ['candlestick', 'Candle']], 'type'),
       studyPeriods: group([['1m', '1M'], ['3m', '3M'], ['6m', '6M'], ['1y', '1Y'], ['all', 'All']], 'speriod'),
       filters: group([['all', 'All'], ['buy', 'Buy'], ['sell', 'Sell'], ['none', 'Unclear']], 'filter'),
+      weights: group([['charts', 'Charts only'], ['equal', 'Equal'], ['news', 'News first']], 'weight'),
       corrPeriods: group([['all_time', 'All Time'], ['one_year', '1 Year'], ['one_month', '1 Month']], 'corrPeriod'),
       indButtons: ['SMA_10', 'SMA_20', 'EMA_12', 'EMA_26', 'BB', 'MACD', 'RSI'].map((k) => ({ label: LABEL[k], on: s.on[k] ? 'active' : '', pressed: s.on[k] ? 'true' : 'false', pick: () => this.setState({ on: { ...s.on, [k]: !s.on[k] } }) })),
       refCmp: this.refCmp, refCompare: this.refs_.compare, refPrice: this.refs_.price, refMacd: this.refs_.macd, refRsi: this.refs_.rsi, refSignal: this.refs_.signal, refCum: this.refs_.cum, refCorr: this.refs_.corr,
@@ -187,16 +188,20 @@ class Study extends Page {
     const closeDay = s.data.corrected.hd[s.data.corrected.hd.length - 1];
     Object.assign(v, { pricesTo: closeDay, newsTime: s.data.latest.updated ? stamp(s.data.latest.updated) : 'not loaded', stale: !s.data.fresh, freshOk: s.data.fresh, buyTitle: s.data.fresh ? 'Buy signals' : 'Buy signals back then', sellTitle: s.data.fresh ? 'Sell signals' : 'Sell signals back then' });
     if (v.isSignals || v.isHome) {
-      const all = this.cached('board', () => Object.keys(NAMES).filter((t) => s.data.corrected.hp[t]).map((t) => { const x = this.series('corrected', t), b = board(x), i = x.c.length - 1; return { t, b, why: reasons(x, b), price: x.c[i], ch: (x.c[i] / x.c[i - 1] - 1) * 100 }; }));
+      const all = this.cached('board', () => Object.keys(NAMES).filter((t) => s.data.corrected.hp[t]).map((t) => { const x = this.series('corrected', t), b = board(x), i = x.c.length - 1; return { t, b, why: reasons(x, b), price: x.c[i], ch: (x.c[i] / x.c[i - 1] - 1) * 100 }; })).map((r) => {
+        const items = s.data.latest.items.filter((a) => a.tickers.includes(r.t)), score = s.data.fresh ? newsScore(items, Date.now()) : null;
+        return { ...r, items, score, mix: combine(r.b.votes, score, WEIGHTS[s.weight]) };
+      });
       const order = { buy: 0, none: 1, sell: 2 }, name = { buy: 'Buy signal', sell: 'Sell signal', none: 'Unclear' };
-      v.nBuy = String(all.filter((r) => r.b.kind === 'buy').length); v.nSell = String(all.filter((r) => r.b.kind === 'sell').length); v.nNone = String(all.filter((r) => r.b.kind === 'none').length);
+      v.nBuy = String(all.filter((r) => r.mix.kind === 'buy').length); v.nSell = String(all.filter((r) => r.mix.kind === 'sell').length); v.nNone = String(all.filter((r) => r.mix.kind === 'none').length);
       if (v.isSignals) {
         const avg = (k) => all.reduce((a, r) => a + r.b[k], 0) / all.length, pc = (x) => plus(x) + (x * 100).toFixed(1) + '%';
         Object.assign(v, { recRule: pc(avg('rule')), recHold: pc(avg('hold')), recWins: `${all.filter((r) => r.b.rule > r.b.hold).length} of ${all.length}`, recFrom: s.data.corrected.hd[WARMUP + 1] });
-        v.board = all.filter((r) => s.filter === 'all' || r.b.kind === s.filter).sort((a, b) => order[a.b.kind] - order[b.b.kind] || (a.b.kind === 'sell' ? a.b.votes - b.b.votes : b.b.votes - a.b.votes) || a.b.since - b.b.since).map((r) => {
-          const news = s.data.latest.items.filter((a) => a.tickers.includes(r.t)), bad = news.filter((a) => a.tone === 'negative').length, good = news.filter((a) => a.tone === 'positive').length, k = r.b.kind;
+        v.board = all.filter((r) => s.filter === 'all' || r.mix.kind === s.filter).sort((a, b) => order[a.mix.kind] - order[b.mix.kind] || (a.mix.kind === 'sell' ? a.mix.total - b.mix.total : b.mix.total - a.mix.total) || a.b.since - b.b.since).map((r) => {
+          const news = r.items, bad = news.filter((a) => a.tone === 'negative').length, good = news.filter((a) => a.tone === 'positive').length, k = r.mix.kind, sc = (x) => (x < 0 ? '−' : '+') + Math.abs(x).toFixed(2), moved = k !== r.b.kind;
           const clash = s.data.fresh && ((k === 'buy' && bad > good) || (k === 'sell' && good > bad));
-          return { ticker: r.t, name: NAMES[r.t], price: de(r.price), ch: plus(r.ch) + r.ch.toFixed(2) + '%', chCls: cls(r.ch), signal: s.data.fresh ? name[k] : { buy: 'Was buy', sell: 'Was sell', none: 'Was unclear' }[k], sigCls: 'sig' + (s.data.fresh ? ' sig-' + k : ''), since: !s.data.fresh ? 'on ' + closeDay : r.b.since === 1 ? 'new' : 'since ' + r.b.sinceDate, votes: r.b.votes + ' of 7',
+          return { ticker: r.t, name: NAMES[r.t], price: de(r.price), ch: plus(r.ch) + r.ch.toFixed(2) + '%', chCls: cls(r.ch), signal: s.data.fresh ? name[k] : { buy: 'Was buy', sell: 'Was sell', none: 'Was unclear' }[k], sigCls: 'sig' + (s.data.fresh ? ' sig-' + k : ''), since: !s.data.fresh ? 'on ' + closeDay : moved ? 'charts alone: ' + name[r.b.kind].toLowerCase() : r.b.since === 1 ? 'charts: new' : 'charts: since ' + r.b.sinceDate,
+            total: sc(r.mix.total), parts: `Charts ${sc(r.mix.charts)}` + (r.score == null || s.weight === 'charts' ? '' : `, news ${sc(r.score)}`), moved, votes: r.b.votes + ' of 7 rules',
             why: r.why.map((w) => ({ text: w.text, mark: w.good ? '▲' : '▼', cls: w.good ? 'chg-positive' : 'chg-negative' })), rule: pc(r.b.rule), hold: pc(r.b.hold), ruleCls: r.b.rule > r.b.hold ? 'chg-positive' : 'chg-negative',
             news: !news.length ? 'No recent item' : [good && good + ' positive', bad && bad + ' negative', news.length - good - bad && (news.length - good - bad) + ' neutral'].filter(Boolean).join(', '), clash, open: () => this.openStock(r.t) };
         });
