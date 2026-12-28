@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1280">
+<title>DAX 40 Signal Study</title>
+<link rel="stylesheet" href="vendor/bootstrap.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"><p style="color: #a3b0c6; text-align: center; padding: 80px">Loading market data…</p></div>
+<noscript>This page needs JavaScript.</noscript>
+
+<!-- The page itself. "v" holds the values that renderVals() in app.js returns. -->
+<script type="text/x-template" id="page">
+<div class="dax" data-bs-theme="dark" style="min-height: 100vh; background: #0d111a; color: #e2e8f4; font-family: 'Segoe UI', system-ui, sans-serif">
+  <nav id="main-nav" class="px-4" aria-label="Main" style="position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 24px; height: 58px">
+    <span class="fs-5" style="display: flex; align-items: center; gap: 8px"><i class="bi bi-bar-chart-line-fill text-accent" aria-hidden="true"></i><span class="fw-bold">DAX 40 Signal Study</span></span>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+      <span class="text-muted small">Calculations</span>
+      <div class="btn-group btn-group-sm" role="group" aria-label="Calculations">
+        <template v-for="b in v.modes">
+          <button type="button" :class="`btn btn-outline-secondary ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
+        </template>
+      </div>
+    </div>
+    <ul class="nav" style="gap: 4px">
+      <li class="nav-item"><button type="button" :class="`nav-link ${v.nav.home.on}`" :aria-current="v.nav.home.cur" @click="v.nav.home.go"><i class="bi bi-house-door me-1" aria-hidden="true"></i>Home</button></li><li class="nav-item"><button type="button" :class="`nav-link ${v.nav.signals.on}`" :aria-current="v.nav.signals.cur" @click="v.nav.signals.go"><i class="bi bi-broadcast me-1" aria-hidden="true"></i>Signals</button></li><li class="nav-item"><button type="button" :class="`nav-link ${v.nav.study.on}`" :aria-current="v.nav.study.cur" @click="v.nav.study.go"><i class="bi bi-search me-1" aria-hidden="true"></i>Study Index</button></li><li class="nav-item"><button type="button" :class="`nav-link ${v.nav.sim.on}`" :aria-current="v.nav.sim.cur" @click="v.nav.sim.go"><i class="bi bi-controller me-1" aria-hidden="true"></i>Simulation</button></li>
+    </ul>
+  </nav>
+  <main class="px-4 py-4">
+    <template v-if="v.loading">
+      <p class="text-muted text-center py-5">{{ v.loadText }}</p>
+    </template>
+    <template v-if="v.isHome">
+      <div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px">
+          <div> <h1 class="display-6 fw-bold mb-1">DAX 40 <span class="text-accent">Overview</span></h1><p class="text-muted mb-0">Select one or more stocks to compare them on a normalised chart, or click any card to deep-dive.</p></div>
+          <span class="badge bg-secondary fs-6">Data as of {{ v.asOf }}</span>
+        </div>
+        <div class="card glass mb-4"> <div class="card-body py-3" style="display: flex; align-items: center; gap: 28px"><span>{{ v.buyTitle }} <strong class="chg-positive">{{ v.nBuy }}</strong></span><span>{{ v.sellTitle }} <strong class="chg-negative">{{ v.nSell }}</strong></span><span class="text-muted">Prices up to {{ v.pricesTo }}</span><button type="button" class="btn btn-accent btn-sm" style="margin-left: auto" @click="v.nav.signals.go">See signals and news</button></div></div>
+        <div class="card glass mb-4">
+          <div class="card-body">
+            <div style="display: flex; align-items: flex-start; gap: 16px">
+              <div style="flex: 1 1 0; min-width: 0">
+                <label class="form-label text-muted small mb-1" for="cmp">Compare stocks (hold Ctrl or ⌘ to pick several)</label>
+                <select id="cmp" :ref="v.refCmp" class="form-select form-select-sm" multiple size="3">
+                  <option value="ADS.DE">ADS.DE — Adidas AG</option>
+                  <option value="AIR.DE">AIR.DE — Airbus SE</option>
+                  <option value="ALV.DE">ALV.DE — Allianz SE</option>
+                  <option value="BAS.DE">BAS.DE — BASF SE</option>
+                  <option value="BAYN.DE">BAYN.DE — Bayer AG</option>
+                  <option value="BEI.DE">BEI.DE — Beiersdorf AG</option>
+                  <option value="BMW.DE">BMW.DE — BMW AG</option>
+                  <option value="BNR.DE">BNR.DE — Brenntag SE</option>
+                  <option value="CBK.DE">CBK.DE — Commerzbank AG</option>
+                  <option value="CON.DE">CON.DE — Continental AG</option>
+                  <option value="DB1.DE">DB1.DE — Deutsche Boerse AG</option>
+                  <option value="DBK.DE">DBK.DE — Deutsche Bank AG</option>
+                  <option value="DHL.DE">DHL.DE — DHL Group</option>
+                  <option value="DTE.DE">DTE.DE — Deutsche Telekom AG</option>
+                  <option value="ENR.DE">ENR.DE — Siemens Energy AG</option>
+                  <option value="EOAN.DE">EOAN.DE — E.ON SE</option>
+                  <option value="FME.DE">FME.DE — Fresenius Medical Care</option>
+                  <option value="FRE.DE">FRE.DE — Fresenius SE</option>
+                  <option value="G1A.DE">G1A.DE — GEA Group AG</option>
+                  <option value="G24.DE">G24.DE — Scout24 SE</option>
+                  <option value="HEI.DE">HEI.DE — Heidelberg Materials AG</option>
+                  <option value="HEN3.DE">HEN3.DE — Henkel AG</option>
+                  <option value="HNR1.DE">HNR1.DE — Hannover Rueck SE</option>
+                  <option value="IFX.DE">IFX.DE — Infineon Technologies AG</option>
+                  <option value="MBG.DE">MBG.DE — Mercedes-Benz Group AG</option>
+                  <option value="MRK.DE">MRK.DE — Merck KGaA</option>
+                  <option value="MTX.DE">MTX.DE — MTU Aero Engines AG</option>
+                  <option value="MUV2.DE">MUV2.DE — Munich Re</option>
+                  <option value="PAH3.DE">PAH3.DE — Porsche Automobil Holding</option>
+                  <option value="QIA.DE">QIA.DE — Qiagen NV</option>
+                  <option value="RHM.DE">RHM.DE — Rheinmetall AG</option>
+                  <option value="RWE.DE">RWE.DE — RWE AG</option>
+                  <option value="SAP.DE">SAP.DE — SAP SE</option>
+                  <option value="SHL.DE">SHL.DE — Siemens Healthineers AG</option>
+                  <option value="SIE.DE">SIE.DE — Siemens AG</option>
+                  <option value="SY1.DE">SY1.DE — Symrise AG</option>
+                  <option value="VNA.DE">VNA.DE — Vonovia SE</option>
+                  <option value="VOW3.DE">VOW3.DE — Volkswagen AG</option>
+                  <option value="ZAL.DE">ZAL.DE — Zalando SE</option>
+                </select>
+              </div>
+              <div>
+                <div class="form-label small mb-1">&nbsp;</div>
+                <div style="display: flex; gap: 8px"> <button type="button" class="btn btn-accent btn-sm" @click="v.compare"><i class="bi bi-graph-up me-1" aria-hidden="true"></i>Compare</button><button type="button" class="btn btn-outline-secondary btn-sm" @click="v.clearCompare"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Clear</button></div>
+              </div>
+              <div>
+                <div class="form-label text-muted small mb-1">Period</div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Comparison period">
+                  <template v-for="b in v.homePeriods">
+                    <button type="button" :class="`btn btn-outline-secondary ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
+                  </template>
+                </div>
+              </div>
+            </div>
+            <template v-if="v.hasCompare">
+              <div :ref="v.refCompare" style="height: 380px; margin-top: 12px">
+              </div>
+            </template>
+            <template v-if="v.noCompare">
+              <div class="text-center text-muted py-5"><i class="bi bi-bar-chart-line display-4 d-block mb-2" aria-hidden="true"></i>Select at least one stock above and click <strong>Compare</strong></div>
+            </template>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 16px">
+          <h2 class="fs-4 fw-bold mb-0">Select any stock to learn more</h2>
+          <input type="text" aria-label="Search ticker or name" class="form-control form-control-sm" style="max-width: 260px" placeholder="Search ticker or name…" :value="v.q" @input="v.setQ">
+          <div style="margin-left: auto">
+            <div class="btn-group btn-group-sm" role="group" aria-label="Sort cards by">
+              <template v-for="b in v.sorts">
+                <button type="button" :class="`btn btn-outline-secondary ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
+              </template>
+            </div>
+          </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px">
+          <template v-for="d in v.cards">
+            <button type="button" class="stock-card" @click="d.open">
+            <span style="display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 4px"><span style="min-width: 0"><span class="ticker" style="display: block">{{ d.ticker }}</span><span class="company" style="display: block">{{ d.name }}</span></span>
+            <span style="text-align: right"><span class="price" style="display: block">{{ d.price }}</span><span :class="`small fw-semibold ${d.dayCls}`">{{ d.day }}</span></span></span>
+            <svg class="sparkline" viewBox="0 0 160 40" preserveAspectRatio="none" aria-hidden="true" style="display: block; width: 100%"><polyline :points="d.pts" fill="none" :stroke="d.stroke" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"></polyline></svg>
+            <span style="display: flex; justify-content: space-between"><span class="small text-muted">Day</span><span :class="`small fw-semibold ${d.dayCls}`">{{ d.day }}</span></span>
+            <span style="display: flex; justify-content: space-between"><span class="small text-muted">Week</span><span :class="`small fw-semibold ${d.weekCls}`">{{ d.week }}</span></span>
+            </button>
+          </template>
+        </div>
+        <template v-if="v.noCards">
+          <p class="text-muted text-center py-5">No stock matches your search.</p>
+        </template>
+      </div>
+    </template>
+    <template v-if="v.isSignals">
+      <div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px"> <div> <h1 class="display-6 fw-bold mb-1">Signals and <span class="text-accent">News</span></h1><p class="text-muted mb-0">What charts and recent news say about each stock, and why.</p></div></div>
+        <template v-if="v.stale">
+          <div class="note-stale mb-4" role="note"><strong>These signals are out of date.</strong> The prices end on {{ v.pricesTo }}. Do not read them as signals for today. The board becomes current with the first successful price update.</div>
+        </template>
+        <div class="mb-4" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px">
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">{{ v.buyTitle }}</div>
+            <div class="fs-3 fw-bold chg-positive">{{ v.nBuy }}</div>
+          </div>
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">{{ v.sellTitle }}</div>
+            <div class="fs-3 fw-bold chg-negative">{{ v.nSell }}</div>
+          </div>
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">Unclear</div>
+            <div class="fs-3 fw-bold ">{{ v.nNone }}</div>
+          </div>
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">Prices up to</div>
+            <div class="fs-5 fw-bold mt-1">{{ v.pricesTo }}</div>
+          </div>
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">News checked</div>
+            <div class="fs-5 fw-bold mt-1">{{ v.newsTime }}</div>
+          </div>
+        </div>
+        <div class="card glass mb-4">
+          <div class="card-body" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center">
+            <div> <h2 class="fs-5 fw-bold mb-2">Have the chart signals paid off?</h2><p class="text-muted mb-0" style="line-height: 1.55">Test since {{ v.recFrom }}: buy when at least 5 of 7 rules agree, sell when 2 or fewer do. Trades at the next open, 0.1% cost each. Average of all stocks.</p></div>
+            <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+              <div>
+                <div class="text-muted small">Following signals</div>
+                <div class="fs-4 fw-bold">{{ v.recRule }}</div>
+              </div>
+              <div>
+                <div class="text-muted small">Buy and hold</div>
+                <div class="fs-4 fw-bold">{{ v.recHold }}</div>
+              </div>
+              <div>
+                <div class="text-muted small">Stocks where signals won</div>
+                <div class="fs-4 fw-bold">{{ v.recWins }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card glass mb-4">
+          <div class="card-header d-flex align-items-center">
+            <i class="bi bi-broadcast me-2 text-accent" aria-hidden="true"></i><h2 class="fs-6 fw-semibold mb-0">Signals by stock</h2>
+            <div style="margin-left: auto; display: flex; align-items: center; gap: 10px">
+              <span class="text-muted small">Show</span>
+              <div class="btn-group btn-group-sm" role="group" aria-label="Filter signals">
+                <template v-for="b in v.filters">
+                  <button type="button" :class="`btn btn-outline-secondary ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
+                </template>
+              </div>
+            </div>
+          </div>
+          <div class="px-3 py-3" style="display: flex; align-items: center; gap: 20px; border-bottom: 1px solid rgba(255,255,255,.08)">
+            <div style="flex: none; display: flex; align-items: center; gap: 10px">
+              <span class="small fw-semibold">Weight of news</span>
+              <div class="btn-group btn-group-sm" role="group" aria-label="Weight of news">
+                <template v-for="b in v.weights">
+                  <button type="button" :class="`btn btn-outline-secondary ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
+                </template>
+              </div>
+            </div>
+            <p class="text-muted small mb-0" style="line-height: 1.5">Equal counts charts and news 50:50, News first 30:70. Only news from the last 7 days counts, and big items count double. Stocks without such news use the charts alone. The news part has no track record yet.</p>
+          </div>
+          <template v-if="v.hasBoard">
+            <table class="table table-dark mb-0 sim-t board">
+              <thead>
+                <tr> <th scope="col" style="width: 17%">STOCK</th><th scope="col" style="width: 14%">SIGNAL</th><th scope="col" style="width: 12%">SCORE</th><th scope="col" style="width: 31%">WHY</th><th scope="col" style="width: 14%">CHARTS, PAST RESULT</th><th scope="col" style="width: 12%">NEWS</th></tr>
+              </thead>
+              <tbody>
+                <template v-for="r in v.board">
+                  <tr>
+                    <td><button type="button" class="linkish" @click="r.open"><span class="text-accent fw-bold" style="display: block">{{ r.ticker }}</span><span style="display: block">{{ r.name }}</span></button>
+                    <div class="small mt-1">{{ r.price }} <span :class="r.chCls">{{ r.ch }}</span></div>
+                    </td><td><span :class="r.sigCls">{{ r.signal }}</span>
+                    <div class="text-muted small mt-1">{{ r.since }}</div>
+                    </td><td>
+                    <div class="fw-semibold">{{ r.total }}</div>
+                    <div class="text-muted small">{{ r.parts }}</div>
+                    <div class="text-muted small">{{ r.votes }}</div>
+                    </td><td>
+                    <div style="display: flex; flex-direction: column; gap: 3px; font-size: 13px">
+                      <template v-for="w in r.why">
+                        <div style="display: flex; gap: 7px"><span :class="w.cls" style="font-size: 10px; line-height: 19px" aria-hidden="true">{{ w.mark }}</span><span>{{ w.text }}</span></div>
+                      </template>
+                    </div>
+                    </td><td>
+                    <div class="small">Signals <span :class="`fw-semibold ${r.ruleCls}`">{{ r.rule }}</span></div>
+                    <div class="small text-muted">Holding {{ r.hold }}</div>
+                    </td><td>
+                    <div class="small">{{ r.news }}</div>
+                    <template v-if="r.clash">
+                      <div class="small text-warning mt-1">Points the other way</div>
+                    </template>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </template>
+          <template v-if="v.noBoard">
+            <p class="text-muted text-center py-5 mb-0">No stock has this signal right now.</p>
+          </template>
+        </div>
+        <div class="card glass mb-4">
+          <div class="card-header d-flex align-items-center"><i class="bi bi-newspaper me-2 text-accent" aria-hidden="true"></i><h2 class="fs-6 fw-semibold mb-0">Latest news</h2><span class="text-muted small ms-2">Checked {{ v.newsTime }}. The tone and weight of each item are an AI reading of the article.</span></div>
+          <div class="card-body">
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <template v-for="a in v.latest">
+                <div class="news-card">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px">
+                    <div class="fw-semibold" style="font-size: 15px">{{ a.who }}</div>
+                    <span :class="`badge ${a.badge}`">{{ a.label }}</span>
+                  </div>
+                  <p class="mb-2" style="font-size: 15px; line-height: 1.5; max-width: 95ch">{{ a.text }}</p>
+                  <div class="small text-muted">{{ a.date }} · <a :href="a.url" target="_blank" rel="noopener">{{ a.source }}</a> <span>{{ a.big }}</span></div>
+                </div>
+              </template>
+            </div>
+            <template v-if="v.noLatest">
+              <p class="text-muted text-center py-4 mb-0">No news loaded yet.</p>
+            </template>
+          </div>
+        </div>
+        <p class="text-muted small" style="max-width: 100ch">The signals use past prices and recent news. They do not include company fundamentals such as profit, debt or valuation, and they know nothing about your finances or goals. This page is not investment advice.</p>
+      </div>
+    </template>
+    <template v-if="v.isStudy">
+      <div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px"> <div> <h1 class="display-6 fw-bold mb-1">Study <span class="text-accent">Index</span></h1><p class="text-muted mb-0">Deep-dive into any DAX 40 component: indicators, PnL signals, correlations, and news sentiment.</p></div></div>
+        <div class="card glass mb-4">
+          <div class="card-body">
+            <div style="display: flex; align-items: flex-end; gap: 16px">
+              <div style="width: 420px">
+                <label class="form-label text-muted small mb-1" for="tick">Select stock</label>
+                <select id="tick" class="form-select" :value="v.ticker" @change="v.setTicker">
+                  <option value="ADS.DE">ADS.DE — Adidas AG</option>
+                  <option value="AIR.DE">AIR.DE — Airbus SE</option>
+                  <option value="ALV.DE">ALV.DE — Allianz SE</option>
+                  <option value="BAS.DE">BAS.DE — BASF SE</option>
+                  <option value="BAYN.DE">BAYN.DE — Bayer AG</option>
+                  <option value="BEI.DE">BEI.DE — Beiersdorf AG</option>
+                  <option value="BMW.DE">BMW.DE — BMW AG</option>
+                  <option value="BNR.DE">BNR.DE — Brenntag SE</option>
+                  <option value="CBK.DE">CBK.DE — Commerzbank AG</option>
+                  <option value="CON.DE">CON.DE — Continental AG</option>
+                  <option value="DB1.DE">DB1.DE — Deutsche Boerse AG</option>
+                  <option value="DBK.DE">DBK.DE — Deutsche Bank AG</option>
+                  <option value="DHL.DE">DHL.DE — DHL Group</option>
+                  <option value="DTE.DE">DTE.DE — Deutsche Telekom AG</option>
+                  <option value="ENR.DE">ENR.DE — Siemens Energy AG</option>
+                  <option value="EOAN.DE">EOAN.DE — E.ON SE</option>
+                  <option value="FME.DE">FME.DE — Fresenius Medical Care</option>
+                  <option value="FRE.DE">FRE.DE — Fresenius SE</option>
+                  <option value="G1A.DE">G1A.DE — GEA Group AG</option>
+                  <option value="G24.DE">G24.DE — Scout24 SE</option>
+                  <option value="HEI.DE">HEI.DE — Heidelberg Materials AG</option>
+                  <option value="HEN3.DE">HEN3.DE — Henkel AG</option>
+                  <option value="HNR1.DE">HNR1.DE — Hannover Rueck SE</option>
+                  <option value="IFX.DE">IFX.DE — Infineon Technologies AG</option>
+                  <option value="MBG.DE">MBG.DE — Mercedes-Benz Group AG</option>
+                  <option value="MRK.DE">MRK.DE — Merck KGaA</option>
+                  <option value="MTX.DE">MTX.DE — MTU Aero Engines AG</option>
+                  <option value="MUV2.DE">MUV2.DE — Munich Re</option>
+                  <option value="PAH3.DE">PAH3.DE — Porsche Automobil Holding</option>
+                  <option value="QIA.DE">QIA.DE — Qiagen NV</option>
+                  <option value="RHM.DE">RHM.DE — Rheinmetall AG</option>
+                  <option value="RWE.DE">RWE.DE — RWE AG</option>
+                  <option value="SAP.DE">SAP.DE — SAP SE</option>
+                  <option value="SHL.DE">SHL.DE — Siemens Healthineers AG</option>
+                  <option value="SIE.DE">SIE.DE — Siemens AG</option>
+                  <option value="SY1.DE">SY1.DE — Symrise AG</option>
+                  <option value="VNA.DE">VNA.DE — Vonovia SE</option>
+                  <option value="VOW3.DE">VOW3.DE — Volkswagen AG</option>
+                  <option value="ZAL.DE">ZAL.DE — Zalando SE</option>
+                </select>
+              </div>
+              <div>
+                <div class="form-label text-muted small mb-1">Chart type</div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Chart type">
+                  <template v-for="b in v.chartTypes">
+                    <button type="button" :class="`btn btn-outline-secondary ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
+                  </template>
+                </div>
+              </div>
+              <div>
+                <div class="form-label text-muted small mb-1">Period</div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Chart period">
+                  <template v-for="b in v.studyPeriods">
+                    <button type="button" :class="`btn btn-outline-secondary ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
+                  </template>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card glass mb-4">
+          <div class="card-body p-0">
+            <div class="px-3 pt-3 pb-2" style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+              <div><span class="fs-5 fw-bold">{{ v.stockTitle }}</span><span class="fs-4 fw-bold ms-3">{{ v.stockPrice }}</span><span :class="`badge ms-2 ${v.stockBadge}`">{{ v.stockChange }}</span><span class="text-muted small ms-2">{{ v.stockDate }}</span></div>
+              <div style="display: flex; align-items: center; gap: 8px">
+                <span class="text-muted small">Indicators:</span>
+                <template v-for="b in v.indButtons">
+                  <button type="button" :class="`btn btn-sm ind-btn ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
+                </template>
+              </div>
+            </div>
+            <div :ref="v.refPrice" style="height: 420px"> </div></div>
+        </div>
+        <template v-if="v.showMacd">
+          <div class="card glass mb-4">
+            <div class="card-header d-flex align-items-center justify-content-between"><span class="fw-semibold"><i class="bi bi-activity me-2 text-accent" aria-hidden="true"></i>MACD (12, 26, 9)</span><button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Close MACD (12, 26, 9)" @click="v.closeMacd"><i class="bi bi-x " aria-hidden="true"></i></button></div>
+            <div :ref="v.refMacd" style="height: 220px"> </div></div>
+        </template>
+        <template v-if="v.showRsi">
+          <div class="card glass mb-4">
+            <div class="card-header d-flex align-items-center justify-content-between"><span class="fw-semibold"><i class="bi bi-speedometer2 me-2 text-accent" aria-hidden="true"></i>RSI (10)</span><button type="button" class="btn btn-sm btn-outline-secondary" aria-label="Close RSI (10)" @click="v.closeRsi"><i class="bi bi-x " aria-hidden="true"></i></button></div>
+            <div :ref="v.refRsi" style="height: 200px"> </div></div>
+        </template>
+        <div class="card glass mb-4">
+          <div class="card-header d-flex align-items-center justify-content-between">
+            <span class="fw-semibold"><i class="bi bi-currency-dollar me-2 text-accent" aria-hidden="true"></i>Signal PnL Analysis</span>
+            <div style="display: flex; align-items: center; gap: 8px">
+              <label class="text-muted small" for="pnli">Indicator:</label>
+              <select id="pnli" class="form-select form-select-sm" style="width: auto" :value="v.pnlInd" @change="v.setPnlInd"> <option value="SMA_10">SMA 10</option><option value="SMA_20">SMA 20</option><option value="EMA_12">EMA 12</option><option value="EMA_26">EMA 26</option><option value="MACD">MACD</option><option value="BB">Bollinger Bands</option><option value="RSI">RSI</option></select>
+              <button type="button" class="btn btn-accent btn-sm" @click="v.runPnl"><i class="bi bi-play-fill me-1" aria-hidden="true"></i>Run</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <template v-if="v.hasPnl">
+              <div class="mb-3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+                <div class="metric-card text-center p-3">
+                  <div class="text-muted small mb-1">Net Profit (points)</div>
+                  <div :class="`fs-3 fw-bold ${v.pnlNetCls}`">{{ v.pnlNet }}</div>
+                </div>
+                <div class="metric-card text-center p-3">
+                  <div class="text-muted small mb-1">Total Trades</div>
+                  <div :class="`fs-3 fw-bold ${v.pnlNone}`">{{ v.pnlTrades }}</div>
+                </div>
+                <div class="metric-card text-center p-3">
+                  <div class="text-muted small mb-1">Win Rate</div>
+                  <div :class="`fs-3 fw-bold ${v.pnlWinCls}`">{{ v.pnlWin }}</div>
+                </div>
+              </div>
+              <div class="metric-card mb-3 px-3 py-2" style="display: flex; justify-content: space-between; gap: 24px; font-size: 14px"><span class="text-muted">Saved study period, EUR per share</span><span>Original <strong>{{ v.cmpOld }}</strong></span><span>Corrected <strong>{{ v.cmpNew }}</strong></span><span>Buy and hold <strong>{{ v.cmpHold }}</strong></span></div>
+              <div style="display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px"> <div :ref="v.refSignal" style="height: 380px"></div>
+                <div :ref="v.refCum" style="height: 380px"> </div></div>
+              <p class="text-muted small mb-0 mt-3">{{ v.pnlNote }}</p>
+            </template>
+            <template v-if="v.noPnl">
+              <div class="text-center text-muted py-4"><i class="bi bi-graph-up-arrow display-4 d-block mb-2" aria-hidden="true"></i>Choose an indicator and click <strong>Run</strong> to see buy/sell signals and PnL</div>
+            </template>
+          </div>
+        </div>
+        <div class="card glass mb-4">
+          <div class="card-header d-flex align-items-center">
+            <i class="bi bi-diagram-3 me-2 text-accent" aria-hidden="true"></i><span class="fw-semibold">Top 5 Correlated Stocks</span><span class="text-muted small ms-2">{{ v.corrBasis }}</span>
+            <div style="margin-left: auto">
+              <div class="btn-group btn-group-sm" role="group" aria-label="Correlation period">
+                <template v-for="b in v.corrPeriods">
+                  <button type="button" :class="`btn btn-outline-secondary ${b.on}`" :aria-pressed="b.pressed" @click="b.pick">{{ b.label }}</button>
+                </template>
+              </div>
+            </div>
+          </div>
+          <div class="card-body">
+            <div style="display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px">
+              <div>
+                <template v-for="c in v.corr">
+                  <button type="button" class="corr-item" @click="c.open"><span style="min-width: 22px; font-weight: 700; color: #8b9ab3">{{ c.rank }}</span><span style="flex: 1 1 0; min-width: 0"><span class="fw-semibold" style="display: block; font-size: 14px">{{ c.ticker }}</span><span class="text-muted" style="display: block; font-size: 12px">{{ c.name }}</span></span><span style="width: 120px"><span class="corr-bar-wrap" style="display: block"><span class="corr-bar" :style="`display: block; width: ${c.width}`"></span></span><span style="display: block; text-align: right; font-size: 12px; font-weight: 700; color: #00d4aa; margin-top: 2px">{{ c.value }}</span></span></button>
+                </template>
+              </div>
+              <div :ref="v.refCorr" style="height: 320px"> </div></div>
+          </div>
+        </div>
+        <div class="card glass mb-4">
+          <div class="card-header d-flex align-items-center"><i class="bi bi-newspaper me-2 text-accent" aria-hidden="true"></i><span class="fw-semibold">News &amp; Sentiment</span><span class="badge bg-secondary ms-2">{{ v.newsBadge }}</span></div>
+          <div class="card-body">
+            <template v-if="v.hasNews">
+              <div class="mb-3 text-center" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+                <div class="sentiment-pill positive">
+                  <div class="fw-bold fs-5">{{ v.nPos }}</div>
+                  <div class="small">Positive</div>
+                </div>
+                <div class="sentiment-pill neutral">
+                  <div class="fw-bold fs-5">{{ v.nNeu }}</div>
+                  <div class="small">Neutral</div>
+                </div>
+                <div class="sentiment-pill negative">
+                  <div class="fw-bold fs-5">{{ v.nNeg }}</div>
+                  <div class="small">Negative</div>
+                </div>
+              </div>
+            </template>
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <template v-for="a in v.oldList">
+                <div class="news-card">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px">
+                    <div class="fw-semibold" style="font-size: 15px; line-height: 1.3">{{ a.t }}</div>
+                    <span :class="`badge ${a.badge}`">{{ a.label }}</span>
+                  </div>
+                  <div class="text-muted small mb-2">{{ a.d }}</div>
+                  <div style="display: flex; align-items: center; gap: 8px">
+                    <span class="news-score">Sentiment score: {{ a.score }}</span>
+                    <div style="flex: 1 1 0; height: 4px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,.08)"> <div :style="`height: 100%; width: ${a.width}; background: ${a.color}`"></div>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
+            <template v-if="v.liveNews">
+              <div style="display: flex; flex-direction: column; gap: 12px">
+                <template v-for="a in v.stockNews">
+                  <div class="news-card">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px">
+                      <div class="fw-semibold" style="font-size: 15px">{{ a.who }}</div>
+                      <span :class="`badge ${a.badge}`">{{ a.label }}</span>
+                    </div>
+                    <p class="mb-2" style="font-size: 15px; line-height: 1.5; max-width: 95ch">{{ a.text }}</p>
+                    <div class="small text-muted">{{ a.date }} · <a :href="a.url" target="_blank" rel="noopener">{{ a.source }}</a> <span>{{ a.big }}</span></div>
+                  </div>
+                </template>
+              </div>
+            </template>
+            <template v-if="v.noNews">
+              <div class="text-center text-muted py-4"><i class="bi bi-newspaper display-4 d-block mb-2" aria-hidden="true"></i>No recent news item about this company</div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </template>
+    <template v-if="v.isSim">
+      <div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 24px">
+          <div> <h1 class="display-6 fw-bold mb-1">Trading <span class="text-accent">Simulation</span></h1><p class="text-muted mb-0">Start with €5,000 and trade DAX 40 stocks at the closing prices of {{ v.asOf }}.</p></div>
+          <button type="button" class="btn btn-sm btn-outline-danger" @click="v.reset"><i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>{{ v.resetLabel }}</button>
+        </div>
+        <div class="mb-4" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px">
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">Cash</div>
+            <div class="fs-4 fw-bold ">{{ v.sCash }}</div>
+          </div>
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">Holdings Value</div>
+            <div class="fs-4 fw-bold ">{{ v.sHold }}</div>
+          </div>
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">Total Portfolio</div>
+            <div class="fs-4 fw-bold ">{{ v.sTotal }}</div>
+          </div>
+          <div class="metric-card text-center p-3">
+            <div class="text-muted small mb-1">Total P&amp;L</div>
+            <div :class="`fs-4 fw-bold ${v.sPnlCls}`">{{ v.sPnl }}</div>
+          </div>
+        </div>
+        <div class="card glass mb-4">
+          <div class="card-header"><i class="bi bi-arrow-left-right me-2 text-accent" aria-hidden="true"></i><span class="fw-semibold">Trade</span></div>
+          <div class="card-body">
+            <div style="display: flex; align-items: flex-start; gap: 16px">
+              <div style="flex: 5 1 0; min-width: 0">
+                <label class="form-label text-muted small mb-1" for="tt">Stock</label>
+                <select id="tt" class="form-select" :value="v.tradeT" @change="v.setTradeT">
+                  <option value="ADS.DE">ADS.DE — Adidas AG</option>
+                  <option value="AIR.DE">AIR.DE — Airbus SE</option>
+                  <option value="ALV.DE">ALV.DE — Allianz SE</option>
+                  <option value="BAS.DE">BAS.DE — BASF SE</option>
+                  <option value="BAYN.DE">BAYN.DE — Bayer AG</option>
+                  <option value="BEI.DE">BEI.DE — Beiersdorf AG</option>
+                  <option value="BMW.DE">BMW.DE — BMW AG</option>
+                  <option value="BNR.DE">BNR.DE — Brenntag SE</option>
+                  <option value="CBK.DE">CBK.DE — Commerzbank AG</option>
+                  <option value="CON.DE">CON.DE — Continental AG</option>
+                  <option value="DB1.DE">DB1.DE — Deutsche Boerse AG</option>
+                  <option value="DBK.DE">DBK.DE — Deutsche Bank AG</option>
+                  <option value="DHL.DE">DHL.DE — DHL Group</option>
+                  <option value="DTE.DE">DTE.DE — Deutsche Telekom AG</option>
+                  <option value="ENR.DE">ENR.DE — Siemens Energy AG</option>
+                  <option value="EOAN.DE">EOAN.DE — E.ON SE</option>
+                  <option value="FME.DE">FME.DE — Fresenius Medical Care</option>
+                  <option value="FRE.DE">FRE.DE — Fresenius SE</option>
+                  <option value="G1A.DE">G1A.DE — GEA Group AG</option>
+                  <option value="G24.DE">G24.DE — Scout24 SE</option>
+                  <option value="HEI.DE">HEI.DE — Heidelberg Materials AG</option>
+                  <option value="HEN3.DE">HEN3.DE — Henkel AG</option>
+                  <option value="HNR1.DE">HNR1.DE — Hannover Rueck SE</option>
+                  <option value="IFX.DE">IFX.DE — Infineon Technologies AG</option>
+                  <option value="MBG.DE">MBG.DE — Mercedes-Benz Group AG</option>
+                  <option value="MRK.DE">MRK.DE — Merck KGaA</option>
+                  <option value="MTX.DE">MTX.DE — MTU Aero Engines AG</option>
+                  <option value="MUV2.DE">MUV2.DE — Munich Re</option>
+                  <option value="PAH3.DE">PAH3.DE — Porsche Automobil Holding</option>
+                  <option value="QIA.DE">QIA.DE — Qiagen NV</option>
+                  <option value="RHM.DE">RHM.DE — Rheinmetall AG</option>
+                  <option value="RWE.DE">RWE.DE — RWE AG</option>
+                  <option value="SAP.DE">SAP.DE — SAP SE</option>
+                  <option value="SHL.DE">SHL.DE — Siemens Healthineers AG</option>
+                  <option value="SIE.DE">SIE.DE — Siemens AG</option>
+                  <option value="SY1.DE">SY1.DE — Symrise AG</option>
+                  <option value="VNA.DE">VNA.DE — Vonovia SE</option>
+                  <option value="VOW3.DE">VOW3.DE — Volkswagen AG</option>
+                  <option value="ZAL.DE">ZAL.DE — Zalando SE</option>
+                </select>
+                <div class="mt-1 small">Current price: <strong>{{ v.tPrice }}</strong> <span :class="v.tCls">{{ v.tChg }}</span></div>
+              </div>
+              <div style="flex: 4 1 0; min-width: 0">
+                <label class="form-label text-muted small mb-1" for="ts">Shares</label><input type="number" id="ts" class="form-control" min="0.01" step="0.01" placeholder="0" :value="v.shares" @input="v.setShares">
+                <div class="mt-1 small text-muted">{{ v.tCost }}</div>
+              </div>
+              <div>
+                <div class="form-label small mb-1">&nbsp;</div>
+                <div style="display: flex; gap: 12px"> <button type="button" class="btn btn-success fw-semibold px-4" @click="v.buy"><i class="bi bi-cart-plus me-1" aria-hidden="true"></i>Buy</button><button type="button" class="btn btn-danger fw-semibold px-4" @click="v.sell"><i class="bi bi-cart-dash me-1" aria-hidden="true"></i>Sell</button></div>
+              </div>
+            </div>
+            <div role="status" aria-live="polite">
+              <template v-if="v.hasMsg">
+                <div :class="`alert ${v.msgCls} mt-3 py-2 small mb-0`">{{ v.msg }}</div>
+              </template>
+            </div>
+          </div>
+        </div>
+        <div class="card glass mb-4">
+          <div class="card-header d-flex align-items-center"><i class="bi bi-briefcase me-2 text-accent" aria-hidden="true"></i><span class="fw-semibold">Holdings</span><span class="badge bg-secondary ms-2">{{ v.nHold }}</span></div>
+          <template v-if="v.noHold">
+            <div class="text-center text-muted py-5">No holdings yet — buy your first stock above</div>
+          </template>
+          <template v-if="v.hasHold">
+            <table class="table table-dark table-hover mb-0 sim-t">
+              <thead>
+                <tr> <th scope="col" class="" style="width: 10%">TICKER</th><th scope="col" class="" style="width: 22%">COMPANY</th><th scope="col" class="text-end" style="width: 10%">SHARES</th><th scope="col" class="text-end" style="width: 12%">AVG COST</th><th scope="col" class="text-end" style="width: 12%">CURRENT</th><th scope="col" class="text-end" style="width: 12%">VALUE</th><th scope="col" class="text-end" style="width: 12%">P&amp;L</th><th scope="col" class="text-end" style="width: 10%">ACTION</th></tr>
+              </thead>
+              <tbody>
+                <template v-for="h in v.holds">
+                  <tr> <th scope="row" class="text-accent fw-semibold">{{ h.ticker }}</th><td class="text-muted">{{ h.name }}</td><td class="text-end">{{ h.shares }}</td><td class="text-end">{{ h.avg }}</td><td class="text-end">{{ h.cur }}</td><td class="text-end fw-semibold">{{ h.value }}</td><td class="text-end fw-semibold"><span :class="h.cls">{{ h.pnl }}<br><small>{{ h.pct }}</small></span></td><td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" @click="h.sellAll">Sell All</button></td></tr>
+                </template>
+              </tbody>
+            </table>
+          </template>
+        </div>
+        <div class="card glass mb-4">
+          <div class="card-header d-flex align-items-center"><i class="bi bi-clock-history me-2 text-accent" aria-hidden="true"></i><span class="fw-semibold">Trade History</span><span class="badge bg-secondary ms-2">{{ v.nHist }}</span></div>
+          <template v-if="v.noHist">
+            <div class="text-center text-muted py-4">No trades yet</div>
+          </template>
+          <template v-if="v.hasHist">
+            <table class="table table-dark table-hover mb-0 sim-t">
+              <thead>
+                <tr> <th scope="col" class="" style="width: 15%">TIME</th><th scope="col" class="" style="width: 8%">ACTION</th><th scope="col" class="" style="width: 9%">TICKER</th><th scope="col" class="" style="width: 20%">COMPANY</th><th scope="col" class="text-end" style="width: 8%">SHARES</th><th scope="col" class="text-end" style="width: 10%">PRICE</th><th scope="col" class="text-end" style="width: 8%">FEE</th><th scope="col" class="text-end" style="width: 11%">NET TOTAL</th><th scope="col" class="text-end" style="width: 11%">CASH AFTER</th></tr>
+              </thead>
+              <tbody>
+                <template v-for="h in v.hist">
+                  <tr> <td class="text-muted small">{{ h.time }}</td><td><span :class="`badge ${h.badge}`">{{ h.action }}</span></td><td class="text-accent fw-semibold">{{ h.ticker }}</td><td class="text-muted small">{{ h.name }}</td><td class="text-end">{{ h.shares }}</td><td class="text-end">{{ h.price }}</td><td class="text-end text-warning small">{{ h.fee }}</td><td class="text-end fw-semibold">{{ h.total }}</td><td class="text-end">{{ h.after }}</td></tr>
+                </template>
+              </tbody>
+            </table>
+          </template>
+        </div>
+      </div>
+    </template>
+  </main>
+</div>
+</script>
+
+<script src="vendor/plotly-finance.min.js"></script>
+<script src="vendor/vue.global.prod.js"></script>
+<script src="signals.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

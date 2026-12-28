@@ -35,6 +35,25 @@ The notebook uses the saved price file, so it needs no internet access. The opti
 export NEWS_API_KEY=your-key       # PowerShell: $env:NEWS_API_KEY="your-key"
 ```
 
+## Website
+
+The folder `docs/` holds an interactive website with four pages: Home, Signals, Study Index and Simulation. It runs entirely in the browser and needs no server program.
+
+**Try it on your computer:**
+
+```bash
+python -m http.server 8000 --directory docs
+```
+
+Then open http://localhost:8000.
+
+**Put it online for free:** in the repository, open Settings > Pages, choose "Deploy from a branch", then the branch `main` and the folder `/docs`.
+
+- **Prices** come from `market.json` on the `live-data` branch, which the job "Update prices" renews. If they cannot be loaded, the site uses the saved study data and marks its signals as out of date.
+- **News** is the file `docs/data/news.json`. It is not renewed automatically.
+- **Signals** combine seven chart rules with news from the last 7 days. The weight of news can be set to none, equal or higher. In the backtest, following the chart rules did clearly worse than holding the stocks. The news part cannot be backtested yet, and company fundamentals are not included. The signals are not investment advice.
+- **Original / Corrected** compares the first version of the calculations with the corrected one.
+
 ## Method
 
 - Signals use the closing price and are traded at the **next day's open**, so no future data is used.
@@ -53,6 +72,7 @@ export NEWS_API_KEY=your-key       # PowerShell: $env:NEWS_API_KEY="your-key"
 | `dax_signals/signals.py` | Indicators and trading rules |
 | `dax_signals/backtest.py` | Backtest, costs, statistics |
 | `dax_signals/news.py` | Optional headline sentiment |
+| `docs/` | Website: `signals.js` (rules and backtests), `app.js` (pages), `index.html`, `style.css` |
 | `tests/` | Tests, including one against look-ahead |
 | `dax_40_historical_data_de40.csv` | Daily prices from Yahoo Finance |
 | `Data manually downloaded from yahoo/` | 11 stocks since 2010, used to cross-check prices |
