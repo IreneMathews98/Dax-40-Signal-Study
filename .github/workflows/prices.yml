@@ -1,0 +1,36 @@
+# Downloads DAX prices from Yahoo Finance and saves them as market.json on the
+# "live-data" branch. It never changes any other branch.
+name: Update prices
+
+on:
+  push:
+    branches: [live-data]
+  schedule: # UTC. Timed runs only start once this file is on the main branch.
+    - cron: "12 4 * * *" # early morning in Germany
+    - cron: "12 16 * * *" # after the market closes, summer time
+    - cron: "12 17 * * *" # after the market closes, winter time
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: prices
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: live-data
+      - name: Download prices
+        run: python3 update.py prices market.json
+      - name: Save them if they changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add market.json
+          git diff --cached --quiet && echo "No change" && exit 0
+          git commit -m "Update prices"
+          git push
